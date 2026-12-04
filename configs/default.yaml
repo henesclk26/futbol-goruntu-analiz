@@ -1,0 +1,82 @@
+# Futbol Görüntü Analiz ve İstatistik Projesi — Merkezi Konfigürasyon
+# Tüm modüller ayarları bu dosyadan (veya geçersiz kılma YAML'ından) okur.
+
+project:
+  name: "football-analytics"
+  seed: 42
+  device: "auto" # "auto" | "cuda" | "cpu"
+
+io:
+  min_height: 720
+  min_fps: 15.0
+  supported_video_exts: [".mp4", ".avi", ".mov", ".mkv"]
+  supported_image_exts: [".jpg", ".jpeg", ".png", ".bmp", ".webp"]
+  video_codec: "avc1" # H.264 (tarayıcı uyumlu; destek yoksa mp4v'ye düşer)
+
+detection:
+  weights: "weights/yolo12s.pt"
+  imgsz: 1280
+  conf: 0.25
+  iou: 0.45
+  half: true
+  batch_size: 4
+  class_names:
+    0: "ball"
+    1: "goalkeeper"
+    2: "player"
+    3: "referee"
+
+cmc:
+  enabled: true
+  method: "sparseOptFlow" # "sparseOptFlow" | "orb" | "none" (Ultralytics adı)
+  downscale: 2
+
+team:
+  # Varsayılan: Vize raporundaki %94 temel satırı (HSV, gövde %20-60, yeşil maske H: 35-85)
+  color_space: "hsv" # "hsv" | "lab" | "rgb" | "hsv_trig"
+  lab_l_weight: 0.4
+  crop_y_range: [0.20, 0.60]
+  crop_x_range: [0.0, 1.0]
+  grass_hsv_lower: [35, 40, 40]
+  grass_hsv_upper: [85, 255, 255]
+  sample_frames_for_fit: 60
+  temporal_voting: "sliding_window" # "none" | "track_majority" | "sliding_window"
+  voting_window_frames: 45
+
+calibration:
+  mode: "manual" # "manual" | "auto"
+  pitch_length_m: 105.0
+  pitch_width_m: 68.0
+  ransac_reproj_thresh_px: 5.0
+  ema_alpha: 0.25
+  propagate_with_cmc: true
+
+tracking:
+  player_tracker: "botsort" # "botsort" | "bytetrack"
+  track_high_thresh: 0.5
+  track_low_thresh: 0.1
+  new_track_thresh: 0.6
+  track_buffer: 30
+  match_thresh: 0.8
+  stitching:
+    enabled: false # B3 ablasyonu için varsayılan kapalı, açıkça etkinleştirilir
+    max_gap_sec: 2.0
+    max_speed_mps: 10.0
+    ambiguity_margin_m: 2.0
+  ball:
+    max_jump_px: 120.0
+    max_speed_mps: 38.0
+    max_interp_gap_frames: 10
+    require_inside_pitch: true
+
+stats:
+  max_interp_gap_sec: 0.5
+  savgol_window_sec: 0.5
+  savgol_polyorder: 2
+  max_player_speed_mps: 11.0 # ~39.6 km/sa fiziksel tavan
+  sprint_speed_kmh: 25.0
+  sprint_min_duration_sec: 1.0
+  min_track_duration_sec: 1.5
+  heatmap_bins: [42, 27] # ~2.5 m ızgara (105x68 için)
+  possession_radius_m: 2.0
+  possession_min_frames: 4
